@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>รวบรวมอีเมล</title>
-<meta name="claude:search" content="หน้ารวบรวมอีเมลของสมาชิกในกลุ่ม แต่ละคนเลือกชื่อตัวเองจากรายชื่อแล้วกรอกอีเมลส่ง หน้าแสดงสถานะว่าใครส่งแล้วหรือยังไม่ส่ง พร้อมแถบความคืบหน้า ผู้ดูแลดูอีเมลทั้งหมด คัดลอกเป็น CSV และจัดการรายชื่อได้ คล้ายแบบฟอร์มลงชื่อหรือเช็กชื่อส่งงาน">
+<meta name="claude:search" content="หน้ารวบรวมอีเมลของสมาชิกในกลุ่ม แต่ละคนพิมพ์ชื่อและอีเมลของตัวเองแล้วส่ง หน้าแสดงสถานะว่าใครส่งแล้วหรือยังไม่ส่ง พร้อมแถบความคืบหน้า ผู้ดูแลดูอีเมลทั้งหมด คัดลอกเป็น CSV และจัดการรายชื่อได้ คล้ายแบบฟอร์มลงชื่อหรือเช็กชื่อส่งงาน">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -71,7 +71,7 @@ td.dup{color:var(--acc);font-weight:500}
 <main>
 <header>
   <h1>ส่งอีเมลของคุณ</h1>
-  <p>เลือกชื่อตัวเอง กรอกอีเมล แล้วกดส่ง — ดูได้ทันทีว่าใครส่งแล้วหรือยัง</p>
+  <p>พิมพ์ชื่อ-นามสกุลและอีเมล แล้วกดส่ง — ดูได้ทันทีว่าใครส่งแล้วหรือยัง</p>
 </header>
 
 <div class="read">
@@ -85,16 +85,15 @@ td.dup{color:var(--acc);font-weight:500}
   <section>
     <h2>แบบฟอร์มส่งอีเมล</h2>
     <form id="f" novalidate>
-      <label for="who">ชื่อของคุณ</label>
-      <select id="who" required><option value="">— กำลังโหลดรายชื่อ —</option></select>
+      <label for="who">ชื่อ-นามสกุล</label>
+      <input id="who" type="text" list="names" autocomplete="name" placeholder="พิมพ์ชื่อ-นามสกุลของคุณ" required>
+      <datalist id="names"></datalist>
       <label for="email">อีเมล</label>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" required>
-      <label for="email2">ยืนยันอีเมลอีกครั้ง</label>
-      <input id="email2" type="email" inputmode="email" autocomplete="off" placeholder="พิมพ์อีเมลซ้ำ" required>
       <button class="pri" id="send" type="submit">ส่งอีเมล</button>
       <div class="msg" id="msg" role="status"></div>
     </form>
-    <p class="note">อีเมลจะเห็นได้เฉพาะผู้ดูแลเท่านั้น คนอื่นเห็นแค่สถานะ "ส่งแล้ว / ยังไม่ส่ง" ถ้าส่งผิด กดส่งใหม่ได้เลย ระบบจะแทนที่ค่าเดิมของคุณ (1 บัญชีส่งได้ 1 คน)</p>
+    <p class="note">อีเมลจะเห็นได้เฉพาะผู้ดูแลเท่านั้น คนอื่นเห็นแค่สถานะ "ส่งแล้ว / ยังไม่ส่ง" ถ้าส่งผิด กดส่งใหม่ได้เลย ระบบจะแทนที่ค่าเดิมของคุณ (1 บัญชีส่งได้ 1 คน) ชื่อที่พิมพ์จะจับคู่กับรายชื่อโดยไม่สนคำนำหน้าและช่องว่าง</p>
   </section>
 
   <section>
@@ -128,7 +127,7 @@ td.dup{color:var(--acc);font-weight:500}
       <textarea id="paste" placeholder="สมชาย ใจดี&#10;สมหญิง รักเรียน&#10;..."></textarea>
       <button id="add" style="margin-top:10px;width:100%">เพิ่มรายชื่อ</button>
       <div class="msg" id="amsg" role="status"></div>
-      <p class="note">ชื่อที่ซ้ำกับที่มีอยู่จะถูกข้าม ปุ่ม "ลบ" ต้องกดสองครั้งเพื่อยืนยัน</p>
+      <p class="note">รายชื่อใช้ตรวจว่าใครยังไม่ส่ง (ไม่ใส่ก็ได้ ระบบจะแสดงเฉพาะคนที่ส่งแล้ว) ชื่อที่ซ้ำกับที่มีอยู่จะถูกข้าม ปุ่ม "ลบ" ต้องกดสองครั้งเพื่อยืนยัน</p>
     </div>
   </div>
 </section>
@@ -140,60 +139,71 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reEmail=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const fmt=t=>t?new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
-let roster=[],status={},emails={},admin=false,filter='all',db=null,me='',loaded=false,rosterSig='';
+const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+const norm=s=>clean(s).replace(/^(นางสาว|นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|mrs\.?|mr\.?|ms\.?|miss)\s*/i,'').replace(/\s+/g,'').toLowerCase();
+let roster=[],subs={},emails={},admin=false,filter='all',db=null,me='',loaded=false,listSig='';
 
 function say(el,text,ok){el.textContent=text;el.className='msg show '+(ok?'ok':'bad')}
 
+// จับคู่ชื่อที่พิมพ์กับรายชื่อ (ไม่สนคำนำหน้า/ช่องว่าง)
+function match(){
+  const by={};roster.forEach(r=>by[norm(r.name)]=r);
+  const got={},extra=[];
+  for(const [uid,s] of Object.entries(subs)){
+    const r=by[norm(s.name)],x={...s,uid};
+    if(r){if(!got[r.id]||got[r.id].at<s.at)got[r.id]=x}else extra.push(x);
+  }
+  extra.sort((a,b)=>a.at-b.at);
+  return {got,extra};
+}
+
 function render(){
-  const total=roster.length,done=roster.filter(r=>status[r.id]).length;
+  const {got,extra}=match();
+  const total=roster.length||extra.length,done=roster.length?Object.keys(got).length:extra.length;
   $('cnt').textContent=done;$('tot').textContent=total;$('tot2').textContent=total;$('left').textContent=total-done;
   const pct=total?Math.round(done/total*100):0;$('pct').textContent=pct+'%';
   const sc=$('scale'),ptr=$('ptr');
-  sc.innerHTML=roster.map(r=>`<i class="${status[r.id]?'on':''}"></i>`).join('');sc.appendChild(ptr);
+  sc.innerHTML=(roster.length?roster.map(r=>got[r.id]):extra).map(s=>`<i class="${s?'on':''}"></i>`).join('');sc.appendChild(ptr);
   ptr.style.left=pct+'%';
 
-  const sel=$('who'),sig=roster.map(r=>r.id+(status[r.id]?1:0)+r.name).join('|');
-  if(sig!==rosterSig&&document.activeElement!==sel){
-    rosterSig=sig;const cur=sel.value;
-    sel.innerHTML=`<option value="">${total?'— เลือกชื่อของคุณ —':'— ยังไม่มีรายชื่อ —'}</option>`+roster.map(r=>`<option value="${esc(r.id)}">${esc(r.n)}. ${esc(r.name)}${status[r.id]?'  (ส่งแล้ว)':''}</option>`).join('');
-    sel.value=cur;
-  }
+  const sig=roster.map(r=>r.name).join('|');
+  if(sig!==listSig){listSig=sig;$('names').innerHTML=roster.map(r=>`<option value="${esc(r.name)}"></option>`).join('')}
 
-  const q=$('q').value.trim().toLowerCase();
-  const rows=roster.filter(r=>(filter==='all'||(filter==='ok')===!!status[r.id])&&(!q||String(r.name).toLowerCase().includes(q)));
-  $('list').innerHTML=rows.length?rows.map(r=>{const s=status[r.id];return `<li class="${s?'ok':'no'}"><span>${esc(r.n)}</span><b>${esc(r.name)}</b><em>${s?'ส่งแล้ว '+esc(fmt(s.at)):'ยังไม่ส่ง'}</em></li>`}).join(''):`<li class="empty">${loaded?(total?'ไม่พบรายชื่อที่ตรงกัน':'ยังไม่มีรายชื่อ — ผู้ดูแลเพิ่มรายชื่อได้ที่ส่วนผู้ดูแลด้านล่าง'):'กำลังโหลด…'}</li>`;
+  const q=norm($('q').value);
+  const rows=[...roster.map(r=>({n:r.n,name:r.name,s:got[r.id]})),...extra.map(s=>({n:'+',name:s.name,s,x:1}))]
+    .filter(r=>(filter==='all'||(filter==='ok')===!!r.s)&&(!q||norm(r.name).includes(q)));
+  $('list').innerHTML=rows.length?rows.map(r=>`<li class="${r.s?'ok':'no'}"><span>${esc(r.n)}</span><b>${esc(r.name)}</b><em>${r.s?'ส่งแล้ว '+esc(fmt(r.s.at))+(r.x&&roster.length?' · ไม่ตรงรายชื่อ':''):'ยังไม่ส่ง'}</em></li>`).join(''):`<li class="empty">${loaded?(total?'ไม่พบรายชื่อที่ตรงกัน':'ยังไม่มีใครส่ง'):'กำลังโหลด…'}</li>`;
 
   if(admin){
-    const count={};roster.forEach(r=>{const e=status[r.id]&&emails[r.id];if(e?.email)count[e.email]=(count[e.email]||0)+1});
-    $('tbl').tBodies[0].innerHTML=roster.map(r=>{const s=status[r.id],e=s?emails[r.id]:null;return `<tr><td>${esc(r.n)}</td><td>${esc(r.name)}</td><td class="${e&&count[e.email]>1?'dup':''}">${e?esc(e.email)+(count[e.email]>1?' (ซ้ำ)':''):'—'}</td><td>${s?esc(fmt(s.at)):''}</td><td>${s?`<button data-clear="${esc(r.id)}">ล้างการส่ง</button> `:''}<button data-del="${esc(r.id)}">ลบ</button></td></tr>`}).join('');
+    const all=[...roster.map(r=>({r,s:got[r.id]})),...extra.map(s=>({s,x:1}))];
+    const count={};all.forEach(({s})=>{const e=s&&emails[s.uid];if(e?.email)count[e.email]=(count[e.email]||0)+1});
+    $('tbl').tBodies[0].innerHTML=all.map(({r,s,x})=>{const e=s?emails[s.uid]:null,d=e&&count[e.email]>1;
+      return `<tr><td>${r?esc(r.n):'+'}</td><td>${esc(r?r.name:s.name)}${x&&roster.length?' <small style="color:var(--acc)">(ไม่ตรงรายชื่อ)</small>':''}${r&&s&&clean(s.name)!==clean(r.name)?`<br><small style="color:var(--mute)">พิมพ์ว่า: ${esc(s.name)}</small>`:''}</td><td class="${d?'dup':''}">${e?esc(e.email)+(d?' (ซ้ำ)':''):'—'}</td><td>${s?esc(fmt(s.at)):''}</td><td>${s?`<button data-clear="${esc(s.uid)}">ล้างการส่ง</button> `:''}${r?`<button data-del="${esc(r.id)}">ลบชื่อ</button>`:''}</td></tr>`}).join('');
   }
 }
 
-function exportRows(){return roster.map(r=>({'ลำดับ':String(r.n),'ชื่อ':r.name,'สถานะ':status[r.id]?'ส่งแล้ว':'ยังไม่ส่ง','เวลาส่ง':fmt(status[r.id]?.at)}))}
-addEventListener('claude:export',e=>e.detail.setRows('#list',exportRows()));
+function rowsOut(){const {got,extra}=match();return [...roster.map(r=>({n:r.n,name:r.name,s:got[r.id]})),...extra.map(s=>({n:'+',name:s.name,s}))]}
+addEventListener('claude:export',e=>e.detail.setRows('#list',rowsOut().map(r=>({'ลำดับ':String(r.n),'ชื่อ':r.name,'สถานะ':r.s?'ส่งแล้ว':'ยังไม่ส่ง','เวลาส่ง':fmt(r.s?.at)}))));
 
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()}));
 $('q').addEventListener('input',render);
-$('who').addEventListener('blur',()=>setTimeout(render,0));
 
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('msg');
   if(!db)return say(m,'ยังเชื่อมต่อฐานข้อมูลไม่ได้ กรุณาเข้าสู่ระบบ claude.ai แล้วลองใหม่');
-  const id=$('who').value,em=$('email').value.trim().toLowerCase(),em2=$('email2').value.trim().toLowerCase();
-  const r=roster.find(x=>x.id===id);
-  if(!r)return say(m,'กรุณาเลือกชื่อของคุณ');
+  const name=clean($('who').value),em=$('email').value.trim().toLowerCase();
+  if(name.length<2)return say(m,'กรุณาพิมพ์ชื่อ-นามสกุล');
   if(!reEmail.test(em))return say(m,'รูปแบบอีเมลไม่ถูกต้อง');
-  if(em!==em2)return say(m,'อีเมลสองช่องไม่ตรงกัน');
   const btn=$('send');btn.disabled=true;btn.textContent='กำลังส่ง…';
   try{
-    const at=Date.now();
     if(!me)throw 0;
-    await db.doc('emails/'+me).set({rid:id,email:em,name:r.name,at});
-    await db.doc('status/'+id).set({at,by:me});
-    say(m,`ส่งเรียบร้อย ขอบคุณค่ะ คุณ${r.name}`,true);
+    const at=Date.now();
+    await db.doc('emails/'+me).set({name,email:em,at});
+    await db.doc('status/'+me).set({name,at});
+    say(m,`ส่งเรียบร้อย ขอบคุณค่ะ คุณ${name}`,true);
     $('f').reset();
   }catch(err){
-    say(m,'บันทึกไม่สำเร็จ — คุณอาจยังไม่มีสิทธิ์ส่ง ให้ผู้ดูแลแชร์ลิงก์นี้แบบให้สิทธิ์ "ร่วมทำ/Contributor" แล้วลองใหม่');
+    say(m,'บันทึกไม่สำเร็จ — คุณอาจยังไม่มีสิทธิ์ส่ง ให้ผู้ดูแลแชร์ลิงก์นี้แบบให้สิทธิ์ "Contributor" แล้วลองใหม่');
   }finally{btn.disabled=false;btn.textContent='ส่งอีเมล'}
 });
 
@@ -202,13 +212,13 @@ async function copy(text){
   try{await navigator.clipboard.writeText(text);say($('amsg'),'คัดลอกแล้ว',true)}catch{o.select();say($('amsg'),'คัดลอกอัตโนมัติไม่ได้ — ข้อความอยู่ในกล่องด้านซ้าย เลือกแล้วคัดลอกเองได้')}
 }
 const csvq=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-$('cpEmails').addEventListener('click',()=>copy(roster.map(r=>status[r.id]&&emails[r.id]?.email).filter(Boolean).join('; ')));
-$('cpMissing').addEventListener('click',()=>copy(roster.filter(r=>!status[r.id]).map(r=>r.n+'. '+r.name).join('\n')));
-$('cpCsv').addEventListener('click',()=>copy(['ลำดับ,ชื่อ,อีเมล,สถานะ,เวลาส่ง',...roster.map(r=>[r.n,r.name,(status[r.id]&&emails[r.id]?.email)||'',status[r.id]?'ส่งแล้ว':'ยังไม่ส่ง',fmt(status[r.id]?.at)].map(csvq).join(','))].join('\n')));
+$('cpEmails').addEventListener('click',()=>copy([...new Set(rowsOut().map(r=>r.s&&emails[r.s.uid]?.email).filter(Boolean))].join('; ')));
+$('cpMissing').addEventListener('click',()=>copy(rowsOut().filter(r=>!r.s).map(r=>r.n+'. '+r.name).join('\n')));
+$('cpCsv').addEventListener('click',()=>copy(['ลำดับ,ชื่อ,ชื่อที่พิมพ์,อีเมล,สถานะ,เวลาส่ง',...rowsOut().map(r=>[r.n,r.name,r.s?.name||'',(r.s&&emails[r.s.uid]?.email)||'',r.s?'ส่งแล้ว':'ยังไม่ส่ง',fmt(r.s?.at)].map(csvq).join(','))].join('\n')));
 
 $('add').addEventListener('click',async()=>{
-  const m=$('amsg'),have=new Set(roster.map(r=>r.name.trim()));
-  const names=[...new Set($('paste').value.split('\n').map(s=>s.trim()).filter(Boolean))].filter(n=>!have.has(n));
+  const m=$('amsg'),have=new Set(roster.map(r=>norm(r.name))),seen=new Set();
+  const names=$('paste').value.split('\n').map(clean).filter(n=>n&&!have.has(norm(n))&&!seen.has(norm(n))&&seen.add(norm(n)));
   if(!names.length)return say(m,'ไม่มีชื่อใหม่ให้เพิ่ม');
   const btn=$('add');btn.disabled=true;let n=roster.reduce((a,r)=>Math.max(a,+r.n||0),0),ok=0;
   try{
@@ -221,11 +231,11 @@ $('add').addEventListener('click',async()=>{
 $('tbl').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(!b.dataset.armed){b.dataset.armed=1;const t=b.textContent;b.textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t}},4000);return}
-  b.disabled=true;const id=b.dataset.clear||b.dataset.del;
+  b.disabled=true;
   try{
-    await db.doc('status/'+id).delete();
-    if(b.dataset.del)await db.doc('roster/'+id).delete();
-  }catch{say($('amsg'),'ดำเนินการไม่สำเร็จ ลองใหม่อีกครั้ง')}
+    if(b.dataset.clear)await db.doc('status/'+b.dataset.clear).delete();
+    else await db.doc('roster/'+b.dataset.del).delete();
+  }catch{say($('amsg'),'ดำเนินการไม่สำเร็จ ลองใหม่อีกครั้ง');b.disabled=false}
 });
 
 (async()=>{
@@ -237,11 +247,11 @@ $('tbl').addEventListener('click',async e=>{
   try{me=(await user?.id())||''}catch{}
   const fail=()=>{clearTimeout(timer);loaded=true;$('list').innerHTML='<li class="empty">อ่านข้อมูลไม่ได้ — คุณอาจยังไม่มีสิทธิ์เปิดหน้านี้</li>'};
   db.collection('roster').onSnapshot(s=>{roster=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n-b.n);loaded=true;clearTimeout(timer);render()},fail);
-  db.collection('status').onSnapshot(s=>{status={};s.docs.forEach(d=>status[d.id]=d.data());render()},()=>{});
-  if(admin){$('admin').style.display='block';db.collection('emails').onSnapshot(s=>{emails={};s.docs.forEach(d=>{const e=d.data();if(e.rid&&(!emails[e.rid]||emails[e.rid].at<e.at))emails[e.rid]=e});render()},()=>{})}
+  db.collection('status').onSnapshot(s=>{subs={};s.docs.forEach(d=>subs[d.id]=d.data());render()},()=>{});
+  if(admin){$('admin').style.display='block';db.collection('emails').onSnapshot(s=>{emails={};s.docs.forEach(d=>emails[d.id]=d.data());render()},()=>{})}
 })();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#email,#email2,#paste').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#who,#email,#paste').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
